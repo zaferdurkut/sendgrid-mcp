@@ -1,5 +1,5 @@
 import { SendGridService } from '../services/sendgrid.js';
-import { SendGridContact, SendGridTemplate, SendGridSingleSend } from '../types/index.js';
+import { SendGridContact, SendGridTemplate, SendGridSingleSend, SendGridDesign } from '../types/index.js';
 
 export const getToolDefinitions = (service: SendGridService) => [
   {
@@ -351,6 +351,145 @@ export const getToolDefinitions = (service: SendGridService) => [
     }
   },
   {
+    name: 'list_designs',
+    description: 'List all designs in your SendGrid account',
+    inputSchema: {
+      type: 'object',
+      properties: {},
+      required: []
+    }
+  },
+  {
+    name: 'get_design',
+    description: 'Retrieve a SendGrid design by ID, including full HTML content',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        design_id: {
+          type: 'string',
+          description: 'ID of the design to retrieve'
+        }
+      },
+      required: ['design_id']
+    }
+  },
+  {
+    name: 'create_design',
+    description: 'Create a new design in SendGrid',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: {
+          type: 'string',
+          description: 'Name of the design'
+        },
+        html_content: {
+          type: 'string',
+          description: 'HTML content of the design'
+        },
+        plain_content: {
+          type: 'string',
+          description: 'Plain text content of the design (optional)'
+        },
+        subject: {
+          type: 'string',
+          description: 'Subject line of the design (optional)'
+        },
+        editor: {
+          type: 'string',
+          enum: ['code', 'design'],
+          description: 'Editor used to create the design (optional, defaults to code)'
+        },
+        generate_plain_content: {
+          type: 'boolean',
+          description: 'Whether to auto-generate plain content from HTML (optional)'
+        },
+        categories: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'Categories for the design (optional)'
+        }
+      },
+      required: ['name', 'html_content']
+    }
+  },
+  {
+    name: 'update_design',
+    description: 'Update an existing design in SendGrid',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        design_id: {
+          type: 'string',
+          description: 'ID of the design to update'
+        },
+        name: {
+          type: 'string',
+          description: 'New name for the design (optional)'
+        },
+        html_content: {
+          type: 'string',
+          description: 'New HTML content (optional)'
+        },
+        plain_content: {
+          type: 'string',
+          description: 'New plain text content (optional)'
+        },
+        subject: {
+          type: 'string',
+          description: 'New subject line (optional)'
+        },
+        categories: {
+          type: 'array',
+          items: { type: 'string' },
+          description: 'New categories (optional)'
+        },
+        generate_plain_content: {
+          type: 'boolean',
+          description: 'Whether to auto-generate plain content from HTML (optional)'
+        }
+      },
+      required: ['design_id']
+    }
+  },
+  {
+    name: 'delete_design',
+    description: 'Delete a design from SendGrid',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        design_id: {
+          type: 'string',
+          description: 'ID of the design to delete'
+        }
+      },
+      required: ['design_id']
+    }
+  },
+  {
+    name: 'duplicate_design',
+    description: 'Duplicate an existing design in SendGrid',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        design_id: {
+          type: 'string',
+          description: 'ID of the design to duplicate'
+        },
+        name: {
+          type: 'string',
+          description: 'Name for the duplicated design (optional)'
+        },
+        editor: {
+          type: 'string',
+          enum: ['code', 'design'],
+          description: 'Editor for the duplicated design (optional)'
+        }
+      },
+      required: ['design_id']
+    }
+  },
+  {
     name: 'remove_contacts_from_list',
     description: 'Remove contacts from a SendGrid list without deleting them',
     inputSchema: {
@@ -549,6 +688,46 @@ export const handleToolCall = async (service: SendGridService, name: string, arg
           })), null, 2)
         }]
       };
+
+    case 'list_designs':
+      const designs = await service.listDesigns();
+      return {
+        content: [{
+          type: 'text',
+          text: JSON.stringify(designs.map((d: SendGridDesign) => ({
+            id: d.id,
+            name: d.name,
+            subject: d.subject,
+            editor: d.editor,
+            categories: d.categories,
+            created_at: d.created_at,
+            updated_at: d.updated_at,
+            thumbnail_url: d.thumbnail_url
+          })), null, 2)
+        }]
+      };
+
+    case 'get_design':
+      const design = await service.getDesign(args.design_id);
+      return { content: [{ type: 'text', text: JSON.stringify(design, null, 2) }] };
+
+    case 'create_design':
+      const newDesign = await service.createDesign(args);
+      return { content: [{ type: 'text', text: `Design "${args.name}" created with ID: ${newDesign.id}` }] };
+
+    case 'update_design':
+      const { design_id: updateId, ...updateParams } = args;
+      const updatedDesign = await service.updateDesign(updateId, updateParams);
+      return { content: [{ type: 'text', text: `Design "${updatedDesign.name}" (${updateId}) updated successfully` }] };
+
+    case 'delete_design':
+      await service.deleteDesign(args.design_id);
+      return { content: [{ type: 'text', text: `Design ${args.design_id} deleted successfully` }] };
+
+    case 'duplicate_design':
+      const { design_id: dupId, ...dupParams } = args;
+      const duplicated = await service.duplicateDesign(dupId, dupParams);
+      return { content: [{ type: 'text', text: `Design duplicated with new ID: ${duplicated.id}, name: "${duplicated.name}"` }] };
 
     case 'remove_contacts_from_list':
       await service.removeContactsFromList(args.list_id, args.emails);

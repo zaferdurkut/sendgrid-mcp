@@ -1,6 +1,6 @@
 import { Client } from '@sendgrid/client';
 import sgMail from '@sendgrid/mail';
-import { SendGridContact, SendGridList, SendGridTemplate, SendGridStats, SendGridSingleSend } from '../types/index.js';
+import { SendGridContact, SendGridList, SendGridTemplate, SendGridStats, SendGridSingleSend, SendGridDesign } from '../types/index.js';
 
 export class SendGridService {
   private client: Client;
@@ -306,6 +306,101 @@ export class SendGridService {
       url: '/v3/asm/groups'
     });
     return response.body;
+  }
+
+  // Design Management
+  async listDesigns(pageSize: number = 100): Promise<SendGridDesign[]> {
+    const allDesigns: SendGridDesign[] = [];
+    let pageToken: string | undefined;
+
+    do {
+      const qs: Record<string, any> = { page_size: pageSize };
+      if (pageToken) {
+        qs.page_token = pageToken;
+      }
+
+      const [response] = await this.client.request({
+        method: 'GET',
+        url: '/v3/designs',
+        qs
+      });
+
+      const body = response.body as {
+        result: SendGridDesign[];
+        _metadata: { self: string; count: number; next?: string };
+      };
+      allDesigns.push(...(body.result || []));
+
+      // Extract page_token from next URL if present
+      if (body._metadata?.next) {
+        const url = new URL(body._metadata.next, 'https://api.sendgrid.com');
+        pageToken = url.searchParams.get('page_token') || undefined;
+      } else {
+        pageToken = undefined;
+      }
+    } while (pageToken);
+
+    return allDesigns;
+  }
+
+  async getDesign(designId: string): Promise<SendGridDesign> {
+    const [response] = await this.client.request({
+      method: 'GET',
+      url: `/v3/designs/${designId}`
+    });
+    return response.body as SendGridDesign;
+  }
+
+  async createDesign(params: {
+    name: string;
+    html_content: string;
+    plain_content?: string;
+    subject?: string;
+    editor?: string;
+    generate_plain_content?: boolean;
+    categories?: string[];
+  }): Promise<SendGridDesign> {
+    const [response] = await this.client.request({
+      method: 'POST',
+      url: '/v3/designs',
+      body: params
+    });
+    return response.body as SendGridDesign;
+  }
+
+  async updateDesign(designId: string, params: {
+    name?: string;
+    html_content?: string;
+    plain_content?: string;
+    subject?: string;
+    categories?: string[];
+    generate_plain_content?: boolean;
+  }): Promise<SendGridDesign> {
+    const [response] = await this.client.request({
+      method: 'PATCH',
+      url: `/v3/designs/${designId}`,
+      body: params
+    });
+    return response.body as SendGridDesign;
+  }
+
+  async deleteDesign(designId: string): Promise<void> {
+    await this.client.request({
+      method: 'DELETE',
+      url: `/v3/designs/${designId}`
+    });
+  }
+
+  async duplicateDesign(designId: string, params?: {
+    name?: string;
+    editor?: string;
+  }): Promise<SendGridDesign> {
+    const [response] = await this.client.request({
+      method: 'POST',
+      url: `/v3/designs/${designId}`,
+      body: params || {}
+    });
+    return response.body as SendGridDesign;
   }
 
   // Verified Senders

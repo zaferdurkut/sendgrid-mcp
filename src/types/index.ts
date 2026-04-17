@@ -56,6 +56,20 @@ export interface SendGridStats extends Array<{
   }>;
 }> {}
 
+export interface SendGridDesign {
+  id: string;
+  name: string;
+  generate_plain_content: boolean;
+  thumbnail_url: string;
+  subject: string;
+  html_content?: string;
+  plain_content?: string;
+  created_at: string;
+  updated_at: string;
+  editor: string;
+  categories: string[];
+}
+
 export interface SendGridSingleSend {
   id: string;
   name: string;
