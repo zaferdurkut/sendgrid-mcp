@@ -308,6 +308,27 @@ export class SendGridService {
     return response.body;
   }
 
+  async createSuppressionGroup(params: {
+    name: string;
+    description: string;
+    is_default?: boolean;
+  }): Promise<{ id: number; name: string; description: string; is_default: boolean }> {
+    const [response] = await this.client.request({
+      method: 'POST',
+      url: '/v3/asm/groups',
+      body: params
+    });
+    return response.body as { id: number; name: string; description: string; is_default: boolean };
+  }
+
+  async deleteSuppressionGroup(groupId: number) {
+    const [response] = await this.client.request({
+      method: 'DELETE',
+      url: `/v3/asm/groups/${groupId}`
+    });
+    return response.body;
+  }
+
   // Design Management
   async listDesigns(pageSize: number = 100): Promise<SendGridDesign[]> {
     const allDesigns: SendGridDesign[] = [];

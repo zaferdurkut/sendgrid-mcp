@@ -283,6 +283,42 @@ export const getToolDefinitions = (service: SendGridService) => [
     }
   },
   {
+    name: 'create_suppression_group',
+    description: 'Create an unsubscribe (ASM suppression) group. Emails sent with this group get a working unsubscribe link and SendGrid enforces the suppression list.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        name: {
+          type: 'string',
+          description: 'Name of the group, shown to recipients on the unsubscribe page (max 30 chars)'
+        },
+        description: {
+          type: 'string',
+          description: 'What kind of emails this group covers, shown to recipients (max 100 chars)'
+        },
+        is_default: {
+          type: 'boolean',
+          description: 'Use this group when a send does not specify one (default false)'
+        }
+      },
+      required: ['name', 'description']
+    }
+  },
+  {
+    name: 'delete_suppression_group',
+    description: 'Delete an unsubscribe (ASM suppression) group by its numeric ID',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        group_id: {
+          type: 'number',
+          description: 'Numeric ID of the suppression group to delete'
+        }
+      },
+      required: ['group_id']
+    }
+  },
+  {
     name: 'send_to_list',
     description: 'Send an email to a contact list using SendGrid Single Sends',
     inputSchema: {
@@ -627,6 +663,28 @@ export const handleToolCall = async (service: SendGridService, name: string, arg
         content: [{
           type: 'text',
           text: JSON.stringify(groups, null, 2)
+        }]
+      };
+
+    case 'create_suppression_group':
+      const newGroup = await service.createSuppressionGroup({
+        name: args.name,
+        description: args.description,
+        is_default: args.is_default ?? false
+      });
+      return {
+        content: [{
+          type: 'text',
+          text: `Suppression group "${newGroup.name}" created with ID: ${newGroup.id}`
+        }]
+      };
+
+    case 'delete_suppression_group':
+      await service.deleteSuppressionGroup(args.group_id);
+      return {
+        content: [{
+          type: 'text',
+          text: `Suppression group ${args.group_id} deleted successfully`
         }]
       };
 

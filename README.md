@@ -205,6 +205,24 @@ List all unsubscribe groups.
 // No parameters required
 ```
 
+#### create_suppression_group
+Create an unsubscribe (ASM suppression) group. Emails sent with the group get a working unsubscribe link and SendGrid enforces the suppression list.
+```typescript
+{
+  name: string;         // Required: Shown to recipients on the unsubscribe page (max 30 chars)
+  description: string;  // Required: What kind of emails this covers (max 100 chars)
+  is_default?: boolean; // Optional: Use when a send specifies no group (default false)
+}
+```
+
+#### delete_suppression_group
+Delete an unsubscribe group by its numeric ID.
+```typescript
+{
+  group_id: number;  // Required: Numeric suppression group ID
+}
+```
+
 ## Installation
 
 ```bash
